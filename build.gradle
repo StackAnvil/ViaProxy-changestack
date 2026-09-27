@@ -15,7 +15,7 @@ configurations {
 def stackAnvilMavenRepo = providers.gradleProperty("stackanvilMavenRepo")
 def viaBedrockDependency = stackAnvilMavenRepo.present
     ? "net.raphimc:ViaBedrock:0.0.31-StackAnvil"
-    : "net.raphimc:ViaBedrock:0.0.31-20260920.192303-2"
+    : "net.raphimc:ViaBedrock:0.0.31-20260927.164935-4"
 
 repositories {
     if (stackAnvilMavenRepo.present) {
