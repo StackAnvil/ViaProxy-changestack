@@ -25,12 +25,8 @@ import net.lenni0451.classtransform.utils.loader.InjectionClassLoader;
 import net.lenni0451.classtransform.utils.tree.IClassProvider;
 import net.lenni0451.reflect.stream.RStream;
 import net.raphimc.viaproxy.ViaProxy;
-import net.raphimc.viaproxy.injection.TransformerDowngrader;
 import net.raphimc.viaproxy.util.logging.Logger;
-import org.objectweb.asm.Opcodes;
 import org.yaml.snakeyaml.Yaml;
-import xyz.wagyourtail.jvmdg.Constants;
-import xyz.wagyourtail.jvmdg.runtime.ClassDowngradingAgent;
 
 import java.io.File;
 import java.io.InputStream;
@@ -98,18 +94,6 @@ public class PluginManager {
         final TransformerManager transformerManager = new TransformerManager(new LazyFileClassProvider(Collections.singletonList(file), this.rootClassProvider));
         final InjectionClassLoader classLoader = new InjectionClassLoader(transformerManager, PluginManager.class.getClassLoader(), url);
         classLoader.addProtectedPackage("io.netty.");
-
-        try {
-            final String[] versions = System.getProperty("java.class.version").split("\\.");
-            final int nativeClassVersion = Integer.parseInt(versions[0]);
-            if (nativeClassVersion < Opcodes.V17) {
-                System.setProperty(Constants.ALLOW_MAVEN_LOOKUP, "false");
-                transformerManager.addClassFileTransformer(classLoader, new ClassDowngradingAgent());
-                transformerManager.addTransformerPreprocessor(new TransformerDowngrader(classLoader));
-            }
-        } catch (Throwable e) {
-            Logger.LOGGER.error("Failed to setup class downgrading", e);
-        }
 
         final InputStream viaproxyYml = classLoader.getResourceAsStream("viaproxy.yml");
         if (viaproxyYml == null) throw new IllegalStateException("Plugin '" + file.getName() + "' does not have a viaproxy.yml");

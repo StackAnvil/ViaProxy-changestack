@@ -78,12 +78,11 @@ public class UpdateCheckTask implements Runnable {
             if (updateAvailable) {
                 Logger.LOGGER.warn("You are running an outdated version of ViaProxy! Latest version: " + latestVersion);
                 if (this.hasUI && JarUtil.getJarFile().isPresent()) {
-                    final boolean runsJava8 = System.getProperty("java.version").startsWith("1.8");
                     JsonArray assets = object.getAsJsonArray("assets");
                     boolean found = false;
                     for (JsonElement asset : assets) {
                         JsonObject assetObject = asset.getAsJsonObject();
-                        if ((this.isMainViaProxyJar(object, assetObject) && !runsJava8) || this.isJava8ViaProxyJar(object, assetObject) && runsJava8) {
+                        if (this.isMainViaProxyJar(object, assetObject)) {
                             found = true;
                             SwingUtilities.invokeLater(() -> this.showUpdateQuestion(assetObject.get("name").getAsString(), assetObject.get("browser_download_url").getAsString(), latestVersion));
                             break;
@@ -124,10 +123,6 @@ public class UpdateCheckTask implements Runnable {
 
     private boolean isMainViaProxyJar(final JsonObject root, final JsonObject assetObject) {
         return assetObject.get("name").getAsString().equals(root.get("name").getAsString() + ".jar");
-    }
-
-    private boolean isJava8ViaProxyJar(final JsonObject root, final JsonObject assetObject) {
-        return assetObject.get("name").getAsString().equals(root.get("name").getAsString() + "+java8.jar");
     }
 
 }
