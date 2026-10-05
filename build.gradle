@@ -13,11 +13,6 @@ def viaBedrockDependency = stackAnvilMavenRepo.present
     : "net.raphimc:ViaBedrock:0.0.31-20261003.172326-5"
 
 repositories {
-    maven {
-        name = "MochaFloats"
-        url = "https://repo.redlance.org/public"
-        content { includeGroup "org.redlance.mochafloats" }
-    }
     if (stackAnvilMavenRepo.present) {
         maven {
             name = "StackAnvilLocal"
