@@ -25,6 +25,7 @@ import net.raphimc.minecraftauth.bedrock.BedrockAuthManager;
 import net.raphimc.minecraftauth.bedrock.model.MinecraftMultiplayerToken;
 import net.raphimc.netminecraft.util.EventLoops;
 import net.raphimc.netminecraft.util.TransportType;
+import net.raphimc.viabedrock.netty.nethernet.BedrockHttpSignaling;
 import net.raphimc.viabedrock.netty.raknet.MessageCodec;
 import net.raphimc.viabedrock.protocol.data.ProtocolConstants;
 import net.raphimc.viaproxy.ViaProxy;
@@ -101,7 +102,7 @@ public class BedrockProxyConnection extends ProxyConnection {
     protected void initializeNetherNet(final TransportType transportType, final Bootstrap bootstrap) {
         final NetherNetClientSignaling netherNetSignaling;
         if (this.serverAddress instanceof NetherNetHttpAddress) {
-            netherNetSignaling = new NetherNetHTTPClientSignaling();
+            netherNetSignaling = new BedrockHttpSignaling();
         } else if (this.serverAddress instanceof NetherNetLanAddress) {
             netherNetSignaling = new NetherNetDiscoverySignaling();
         } else if (this.serverAddress instanceof NetherNetXboxAddress || this.serverAddress instanceof NetherNetXboxJsonRpcAddress) {
