@@ -39,15 +39,32 @@ import org.cloudburstmc.netty.channel.raknet.RakClientChannel;
 import org.cloudburstmc.netty.channel.raknet.config.RakChannelOption;
 import org.cloudburstmc.netty.util.nethernet.OperatorIdentity;
 
+import com.viaversion.viaversion.api.connection.UserConnection;
+import net.raphimc.viabedrock.protocol.storage.AuthData;
+
 import java.net.SocketAddress;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class BedrockProxyConnection extends ProxyConnection {
 
     private SocketAddress serverAddress;
+    private AuthData pendingSelfSignedIdentity;
 
     public BedrockProxyConnection(final ChannelInitializer<Channel> channelInitializer, final Channel c2p) {
         super(channelInitializer, c2p);
+    }
+
+    public void setSelfSignedIdentity(final AuthData authData) {
+        this.pendingSelfSignedIdentity = authData;
+    }
+
+    @Override
+    public void setUserConnection(final UserConnection userConnection) {
+        super.setUserConnection(userConnection);
+        if (this.pendingSelfSignedIdentity != null) {
+            userConnection.put(this.pendingSelfSignedIdentity);
+            this.pendingSelfSignedIdentity = null;
+        }
     }
 
     @Override
@@ -127,6 +144,8 @@ public class BedrockProxyConnection extends ProxyConnection {
             final BedrockAuthManager authManager = bedrockAccount.getAuthManager();
             final MinecraftMultiplayerToken multiplayerToken = authManager.getMinecraftMultiplayerToken().getUpToDateUnchecked();
             identity = OperatorIdentity.fromToken(authManager.getSessionKeyPair(), multiplayerToken.getToken(), "https://authorization.franchise.minecraft-services.net/");
+        } else if (this.pendingSelfSignedIdentity != null) {
+            identity = OperatorIdentity.fromToken(this.pendingSelfSignedIdentity.getSessionKeyPair(), this.pendingSelfSignedIdentity.getMultiplayerToken(), "self");
         } else {
             identity = null;
         }
