@@ -9,8 +9,8 @@ plugins {
 
 def stackAnvilMavenRepo = providers.gradleProperty("stackanvilMavenRepo")
 def viaBedrockDependency = stackAnvilMavenRepo.present
-    ? "net.raphimc:ViaBedrock:0.0.31-StackAnvil"
-    : "net.raphimc:ViaBedrock:0.0.31-20261003.172326-5"
+    ? "net.raphimc:ViaBedrock:0.0.32-StackAnvil"
+    : "net.raphimc:ViaBedrock:0.0.32-20261030.114258-1"
 
 repositories {
     if (stackAnvilMavenRepo.present) {
@@ -67,15 +67,15 @@ repositories {
 dependencies {
     testImplementation "org.junit.jupiter:junit-jupiter:6.1.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher:6.1.3"
-    includeInJar "com.viaversion:viaversion-common:5.12.2-SNAPSHOT"
-    includeInJar "com.viaversion:viabackwards-common:5.12.2-SNAPSHOT"
+    includeInJar "com.viaversion:viaversion-common:5.12.3-SNAPSHOT"
+    includeInJar "com.viaversion:viabackwards-common:5.12.3-SNAPSHOT"
     includeInJar "com.viaversion:viarewind-common:4.2.1-SNAPSHOT"
-    includeInJar "net.raphimc:ViaLegacy:3.1.0"
-    includeInJar "com.viaversion:viaaprilfools-common:4.2.3"
+    includeInJar "net.raphimc:ViaLegacy:3.1.1-SNAPSHOT"
+    includeInJar "com.viaversion:viaaprilfools-common:4.2.4-SNAPSHOT"
     includeInJar viaBedrockDependency
 
     includeInJar "com.google.guava:guava:33.7.2-jre"
-    includeInJar "com.google.code.gson:gson:2.14.0"
+    includeInJar "com.google.code.gson:gson:2.15.0"
     includeInJar "com.formdev:flatlaf:3.7.2"
     includeInJar "com.formdev:flatlaf-extras:3.7.2"
     includeInJar "org.apache.commons:commons-lang3:3.21.0"
@@ -112,9 +112,6 @@ dependencies {
     }
     includeInJar("net.raphimc:MinecraftAuth:5.0.3-20260923.192703-2") {
         exclude group: "com.google.code.gson", module: "gson"
-    }
-    includeInJar("org.cloudburstmc.netty:netty-transport-raknet:2.0.0.CR4-20261001.235918-13") {
-        exclude group: "io.netty"
     }
     includeInJar("org.cloudburstmc.netty:netty-transport-nethernet:2.0.0.CR4-20261001.235918-13") {
         exclude group: "io.netty"

@@ -19,7 +19,9 @@ import net.raphimc.viaproxy.protocoltranslator.viaproxy.ViaProxyConfig;
 import net.raphimc.viaproxy.proxy.session.DummyProxyConnection;
 import net.raphimc.viaproxy.proxy.session.UserOptions;
 import net.raphimc.viaproxy.proxy.util.ChannelUtil;
-import net.raphimc.viaproxy.util.address.NetherNetHttpAddress;
+import net.raphimc.viaproxy.util.address.NetherNetLanAddress;
+import net.raphimc.viaproxy.util.address.NetherNetXboxAddress;
+import net.raphimc.viaproxy.util.address.NetherNetXboxJsonRpcAddress;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,12 +57,14 @@ final class OfflineHttpIdentityLoginTest {
 
     @Test
     void onlyOfflineBedrockHttpLoginAndTransferRequireAnEarlyIdentity() {
-        final SocketAddress http = new NetherNetHttpAddress("127.0.0.1", 19132);
-        final SocketAddress rakNet = new InetSocketAddress("127.0.0.1", 19132);
+        final SocketAddress http = new InetSocketAddress("127.0.0.1", 19132);
+        final List<SocketAddress> nonHttp = List.of(new NetherNetLanAddress("127.0.0.1", 19132), new NetherNetXboxAddress("123"), new NetherNetXboxJsonRpcAddress("123"));
         for (final IntendedState state : List.of(IntendedState.LOGIN, IntendedState.TRANSFER)) {
             assertTrue(Client2ProxyHandler.requiresHttpIdentityLogin(http, BedrockProtocolVersion.BEDROCK_LATEST, state, false));
             assertFalse(Client2ProxyHandler.requiresHttpIdentityLogin(http, BedrockProtocolVersion.BEDROCK_LATEST, state, true));
-            assertFalse(Client2ProxyHandler.requiresHttpIdentityLogin(rakNet, BedrockProtocolVersion.BEDROCK_LATEST, state, false));
+            for (final SocketAddress address : nonHttp) {
+                assertFalse(Client2ProxyHandler.requiresHttpIdentityLogin(address, BedrockProtocolVersion.BEDROCK_LATEST, state, false));
+            }
             assertFalse(Client2ProxyHandler.requiresHttpIdentityLogin(http, ProtocolVersion.v26_3, state, false));
         }
         assertFalse(Client2ProxyHandler.requiresHttpIdentityLogin(http, BedrockProtocolVersion.BEDROCK_LATEST, IntendedState.STATUS, false));
@@ -132,7 +136,7 @@ final class OfflineHttpIdentityLoginTest {
         final var method = Client2ProxyHandler.class.getDeclaredMethod("connect", SocketAddress.class, ProtocolVersion.class, ProtocolVersion.class,
                 IntendedState.class, HostAndPort.class, UserOptions.class, String[].class);
         method.setAccessible(true);
-        method.invoke(handler, new NetherNetHttpAddress("127.0.0.1", 19132), BedrockProtocolVersion.BEDROCK_LATEST,
+        method.invoke(handler, new InetSocketAddress("127.0.0.1", 19132), BedrockProtocolVersion.BEDROCK_LATEST,
                 ProtocolVersion.v26_3, IntendedState.LOGIN, HostAndPort.fromParts("127.0.0.1", 25565), new UserOptions(null, null), new String[]{"127.0.0.1"});
         assertNotNull(field("pendingIdentityLogin").get(handler));
     }

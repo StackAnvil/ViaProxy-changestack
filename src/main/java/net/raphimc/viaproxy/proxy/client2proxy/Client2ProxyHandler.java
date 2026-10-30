@@ -29,7 +29,6 @@ import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import net.lenni0451.mcping.ServerAddress;
-import net.lenni0451.mcping.responses.IPingResponse;
 import net.lenni0451.mcping.responses.MCPingResponse;
 import net.raphimc.netminecraft.constants.ConnectionState;
 import net.raphimc.netminecraft.constants.IntendedState;
@@ -59,13 +58,12 @@ import net.raphimc.viaproxy.proxy.session.UserOptions;
 import net.raphimc.viaproxy.proxy.util.*;
 import net.raphimc.viaproxy.saves.impl.accounts.ClassicAccount;
 import net.raphimc.viaproxy.util.*;
-import net.raphimc.viaproxy.util.address.NetherNetHttpAddress;
 import net.raphimc.viaproxy.util.logging.Logger;
+import net.raphimc.viaproxy.util.address.NetherNetLanAddress;
 
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import java.util.function.Consumer;
 import java.util.concurrent.ScheduledFuture;
@@ -223,13 +221,7 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
             if (!ViaProxy.getConfig().getCustomMotd().isBlank()) {
                 this.proxyConnection.kickClient(ViaProxy.getConfig().getCustomMotd());
             } else if (isBedrockPing) {
-                final CompletableFuture<? extends IPingResponse> pingFuture;
-                if (serverAddress instanceof NetherNetHttpAddress) {
-                    pingFuture = StatusPingUtil.pingBedrockNetherNetHttp(serverAddress);
-                } else {
-                    pingFuture = StatusPingUtil.pingBedrockRakNet(serverAddress);
-                }
-                pingFuture.thenAccept(response -> {
+                StatusPingUtil.pingBedrockNetherNetHttp(serverAddress).thenAccept(response -> {
                     final MCPingResponse javaResponse = StatusPingUtil.convertToJavaPingResponse(response);
                     javaResponse.version.protocol = clientVersion.getOriginalVersion();
                     this.proxyConnection.getC2P().writeAndFlush(new S2CStatusResponsePacket(new Gson().toJson(javaResponse))).addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
@@ -275,7 +267,7 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
 
     static boolean requiresHttpIdentityLogin(final SocketAddress serverAddress, final ProtocolVersion serverVersion, final IntendedState intendedState, final boolean hasBedrockAccount) {
         return intendedState.getConnectionState() == ConnectionState.LOGIN && serverVersion.equals(BedrockProtocolVersion.BEDROCK_LATEST)
-                && serverAddress instanceof NetherNetHttpAddress && !hasBedrockAccount;
+                && serverAddress instanceof InetSocketAddress && !(serverAddress instanceof NetherNetLanAddress) && !hasBedrockAccount;
     }
 
     private void clearPendingIdentityLogin() {
