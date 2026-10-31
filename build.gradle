@@ -118,6 +118,9 @@ dependencies {
         exclude group: "org.bouncycastle"
         exclude group: "dev.opencollab:libdatachannel-java"
     }
+    includeInJar("org.cloudburstmc.netty:netty-transport-raknet:2.0.0.CR4-20260921.144528-1") {
+        exclude group: "io.netty"
+    }
     includeInJar "dev.opencollab:libdatachannel-java-arch-detect:0.24.6.0-20260930.214316-2"
     includeInJar "gs.mclo:api:6.2.1"
     includeInJar "net.lenni0451:optconfig:1.1.1"
