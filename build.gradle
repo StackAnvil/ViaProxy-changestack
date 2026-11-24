@@ -12,6 +12,18 @@ def viaBedrockDependency = stackAnvilMavenRepo.present
     ? "net.raphimc:ViaBedrock:0.0.32-StackAnvil"
     : "net.raphimc:ViaBedrock:0.0.32-20261030.114258-1"
 
+// StackAnvil builds bundle the natives of its pinned libdatachannel-java fork release
+def stackAnvilLibDataChannelVersion = providers.gradleProperty("stackanvilLibDataChannelVersion")
+if (stackAnvilLibDataChannelVersion.present) {
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "dev.opencollab" && requested.name.startsWith("libdatachannel-java")) {
+                useVersion(stackAnvilLibDataChannelVersion.get())
+            }
+        }
+    }
+}
+
 repositories {
     if (stackAnvilMavenRepo.present) {
         maven {
