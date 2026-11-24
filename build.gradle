@@ -112,7 +112,7 @@ dependencies {
     includeInJar("net.raphimc:MinecraftAuth:5.0.3-20260923.192703-2") {
         exclude group: "com.google.code.gson", module: "gson"
     }
-    includeInJar("org.cloudburstmc.netty:netty-transport-nethernet:2.0.0.CR4-20261001.235918-13") {
+    includeInJar("org.cloudburstmc.netty:netty-transport-nethernet:2.0.0.CR6-20261030.131938-23") {
         exclude group: "io.netty"
         exclude group: "org.bouncycastle"
         exclude group: "dev.opencollab", module: "libdatachannel-java"
