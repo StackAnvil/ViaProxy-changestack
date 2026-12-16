@@ -65,7 +65,7 @@ final class OfflineHttpIdentityLoginTest {
             for (final SocketAddress address : nonHttp) {
                 assertFalse(Client2ProxyHandler.requiresHttpIdentityLogin(address, BedrockProtocolVersion.BEDROCK_LATEST, state, false));
             }
-            assertFalse(Client2ProxyHandler.requiresHttpIdentityLogin(http, ProtocolVersion.v26_3, state, false));
+            assertFalse(Client2ProxyHandler.requiresHttpIdentityLogin(http, ProtocolVersion.v26_4, state, false));
         }
         assertFalse(Client2ProxyHandler.requiresHttpIdentityLogin(http, BedrockProtocolVersion.BEDROCK_LATEST, IntendedState.STATUS, false));
     }
@@ -137,7 +137,7 @@ final class OfflineHttpIdentityLoginTest {
                 IntendedState.class, HostAndPort.class, UserOptions.class, String[].class);
         method.setAccessible(true);
         method.invoke(handler, new InetSocketAddress("127.0.0.1", 19132), BedrockProtocolVersion.BEDROCK_LATEST,
-                ProtocolVersion.v26_3, IntendedState.LOGIN, HostAndPort.fromParts("127.0.0.1", 25565), new UserOptions(null, null), new String[]{"127.0.0.1"});
+                ProtocolVersion.v26_4, IntendedState.LOGIN, HostAndPort.fromParts("127.0.0.1", 25565), new UserOptions(null, null), new String[]{"127.0.0.1"});
         assertNotNull(field("pendingIdentityLogin").get(handler));
     }
 
@@ -153,7 +153,7 @@ final class OfflineHttpIdentityLoginTest {
         @Override
         public void channelActive(final ChannelHandlerContext context) throws Exception {
             final DummyProxyConnection connection = new DummyProxyConnection(context.channel());
-            connection.setClientVersion(ProtocolVersion.v26_3);
+            connection.setClientVersion(ProtocolVersion.v26_4);
             connection.setC2pConnectionState(ConnectionState.LOGIN);
             field("proxyConnection").set(this, connection);
         }

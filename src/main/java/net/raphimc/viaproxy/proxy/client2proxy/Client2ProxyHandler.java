@@ -62,6 +62,8 @@ import net.raphimc.viaproxy.util.address.NetherNetLanAddress;
 
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.function.Consumer;
@@ -71,6 +73,7 @@ import java.util.concurrent.TimeUnit;
 public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
 
     private ProxyConnection proxyConnection;
+    private String handshakeQuery = "";
     private Consumer<C2SLoginHelloPacket> pendingIdentityLogin;
     private ScheduledFuture<?> identityLoginTimeout;
 
@@ -149,6 +152,22 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
             handshakeParts = packet.address.split("\0");
         } else {
             handshakeParts = new String[]{packet.address};
+        }
+
+        if (clientVersion.newerThanOrEqualTo(ProtocolVersion.v26_4)) {
+            final int queryStart = handshakeParts[0].indexOf('?');
+            if (queryStart != -1) {
+                this.handshakeQuery = handshakeParts[0].substring(queryStart);
+                handshakeParts[0] = handshakeParts[0].substring(0, queryStart);
+                for (String property : this.handshakeQuery.substring(1).split("&")) {
+                    final int separator = property.indexOf('=');
+                    if (separator != -1 && URLDecoder.decode(property.substring(0, separator), StandardCharsets.UTF_8).equals("_o")) {
+                        final HostAndPort originalAddress = HostAndPort.fromString(URLDecoder.decode(property.substring(separator + 1), StandardCharsets.UTF_8));
+                        handshakeParts[0] = originalAddress.getHost();
+                        packet.port = originalAddress.getPortOrDefault(packet.port);
+                    }
+                }
+            }
         }
 
         SocketAddress serverAddress = ViaProxy.getConfig().getBackend().getAddress();
@@ -350,6 +369,14 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
                     }
 
                     final C2SHandshakingClientIntentionPacket newHandshakePacket = new C2SHandshakingClientIntentionPacket(clientVersion.getOriginalVersion(), String.join("\0", handshakeParts), handshakePort, intendedState);
+                    if (serverVersion.newerThanOrEqualTo(ProtocolVersion.v26_4) && !this.handshakeQuery.isEmpty()) {
+                        final int forwardedStart = newHandshakePacket.address.indexOf('\0');
+                        if (forwardedStart == -1) {
+                            newHandshakePacket.address += this.handshakeQuery;
+                        } else {
+                            newHandshakePacket.address = newHandshakePacket.address.substring(0, forwardedStart) + this.handshakeQuery + newHandshakePacket.address.substring(forwardedStart);
+                        }
+                    }
                     this.proxyConnection.getChannel().writeAndFlush(newHandshakePacket).addListeners(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE, (ChannelFutureListener) f2 -> {
                         if (f2.isSuccess()) {
                             final UserConnection userConnection = this.proxyConnection.getUserConnection();
