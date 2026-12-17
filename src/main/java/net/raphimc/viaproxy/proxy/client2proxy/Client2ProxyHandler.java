@@ -272,7 +272,7 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
             this.identityLoginTimeout = this.proxyConnection.getC2P().eventLoop().schedule(() -> {
                 this.clearPendingIdentityLogin();
                 this.proxyConnection.kickClient("§cTimed out waiting for login before the offline Bedrock connection.");
-            }, ViaProxy.getConfig().getConnectTimeout(), TimeUnit.MILLISECONDS);
+            }, ViaProxy.getConfig().getBackend().getConnectTimeout(), TimeUnit.MILLISECONDS);
             ChannelUtil.restoreAutoRead(this.proxyConnection.getC2P());
             return;
         }
