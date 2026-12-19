@@ -10,7 +10,7 @@ plugins {
 def stackAnvilMavenRepo = providers.gradleProperty("stackanvilMavenRepo")
 def viaBedrockDependency = stackAnvilMavenRepo.present
     ? "net.raphimc:ViaBedrock:0.0.33-StackAnvil"
-    : "net.raphimc:ViaBedrock:0.0.32-20261210.195148-2"
+    : "net.raphimc:ViaBedrock:0.0.33-20261217.174653-2"
 
 // StackAnvil builds bundle the natives of its pinned libdatachannel-java fork release
 def stackAnvilLibDataChannelVersion = providers.gradleProperty("stackanvilLibDataChannelVersion")
@@ -81,8 +81,8 @@ repositories {
 }
 
 dependencies {
-    includeInJar "com.viaversion:viaversion-common:5.13.0"
-    includeInJar "com.viaversion:viabackwards-common:5.13.0"
+    includeInJar "com.viaversion:viaversion-common:5.13.2"
+    includeInJar "com.viaversion:viabackwards-common:5.13.2"
     includeInJar "com.viaversion:viarewind-common:4.2.1"
     includeInJar "net.raphimc:ViaLegacy:3.1.0"
     includeInJar "com.viaversion:viaaprilfools-common:4.3.0"
@@ -113,7 +113,7 @@ dependencies {
     includeInJar "net.lenni0451.commons:swing:1.9.2"
     includeInJar "net.lenni0451.commons:brigadier:1.9.2"
     includeInJar "net.lenni0451.commons:unchecked:1.9.2"
-    includeInJar("net.raphimc.netminecraft:all:3.1.8") {
+    includeInJar("net.raphimc.netminecraft:all:3.1.9") {
         exclude group: "com.google.code.gson", module: "gson"
     }
     includeInJar("io.netty:netty-codec-haproxy:4.2.22.Final") {
