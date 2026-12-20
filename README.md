@@ -1,3 +1,9 @@
+# ⚠️ Read-only repository generated from [StackAnvil/patches](https://github.com/StackAnvil/patches)
+
+**Submit all [issues](https://github.com/StackAnvil/patches/issues) and [pull requests](https://github.com/StackAnvil/patches/pulls) to StackAnvil/patches.**
+
+---
+
 # ViaProxy
 Standalone proxy which allows players to join EVERY Minecraft server version (Classic, Alpha, Beta, Release, Bedrock)
 
