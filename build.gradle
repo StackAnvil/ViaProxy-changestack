@@ -39,6 +39,11 @@ repositories {
             includeModule "net.pistonmaster.stackanvil", "bedrock-environment"
             includeModule "net.pistonmaster.stackanvil", "bedrock-blocks"
             includeModule "net.pistonmaster.stackanvil", "bedrock-inventory"
+            includeModule "net.pistonmaster.stackanvil", "bedrock-lighting"
+            includeModule "net.pistonmaster.stackanvil", "bedrock-fonts"
+            includeModule "net.pistonmaster.stackanvil", "bedrock-hud"
+            includeModule "net.pistonmaster.stackanvil", "bedrock-crafting"
+            includeModule "net.pistonmaster.stackanvil", "json-ui"
         }
     }
     if (stackAnvilMavenRepo.present) {
