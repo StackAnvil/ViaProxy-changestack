@@ -31,7 +31,14 @@ if (stackAnvilLibDataChannelVersion.present) {
 repositories {
     maven {
         url = "https://stackanvil-maven.pistonmaster.net/"
-        content { includeModule "net.pistonmaster.stackanvil", "nethernet" }
+        content {
+            includeModule "net.pistonmaster.stackanvil", "nethernet"
+            includeModule "net.pistonmaster.stackanvil", "bedrock-camera"
+            includeModule "net.pistonmaster.stackanvil", "bedrock-movement"
+            includeModule "net.pistonmaster.stackanvil", "bedrock-forms"
+            includeModule "net.pistonmaster.stackanvil", "bedrock-environment"
+            includeModule "net.pistonmaster.stackanvil", "bedrock-blocks"
+        }
     }
     if (stackAnvilMavenRepo.present) {
         maven {
