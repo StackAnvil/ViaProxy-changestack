@@ -29,6 +29,10 @@ if (stackAnvilLibDataChannelVersion.present) {
 }
 
 repositories {
+    maven {
+        url = "https://stackanvil-maven.pistonmaster.net/"
+        content { includeModule "net.pistonmaster.stackanvil", "nethernet" }
+    }
     if (stackAnvilMavenRepo.present) {
         maven {
             name = "StackAnvilLocal"
