@@ -38,6 +38,7 @@ repositories {
             includeModule "net.pistonmaster.stackanvil", "bedrock-forms"
             includeModule "net.pistonmaster.stackanvil", "bedrock-environment"
             includeModule "net.pistonmaster.stackanvil", "bedrock-blocks"
+            includeModule "net.pistonmaster.stackanvil", "bedrock-inventory"
         }
     }
     if (stackAnvilMavenRepo.present) {
