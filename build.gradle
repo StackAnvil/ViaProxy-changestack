@@ -54,7 +54,6 @@ repositories {
             includeModule "net.pistonmaster.stackanvil", "bedrock-actors"
             includeModule "net.pistonmaster.stackanvil", "bedrock-animation"
             includeModule "net.pistonmaster.stackanvil", "bedrock-chunks"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-attributes"
             includeModule "net.pistonmaster.stackanvil", "bedrock-structures"
             includeModule "net.pistonmaster.stackanvil", "bedrock-dialogue"
             includeModule "net.pistonmaster.stackanvil", "bedrock-skins"
