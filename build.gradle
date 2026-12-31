@@ -8,67 +8,7 @@ plugins {
 }
 
 def stackAnvilMavenRepo = providers.gradleProperty("stackanvilMavenRepo")
-def viaBedrockDependency = stackAnvilMavenRepo.present
-    ? "net.raphimc:ViaBedrock:${providers.gradleProperty('stackanvilViaBedrockVersion').get()}"
-    : "net.raphimc:ViaBedrock:0.0.33-20261217.174653-2"
-
-// StackAnvil builds bundle the natives of its pinned libdatachannel-java fork release
-def stackAnvilLibDataChannelVersion = providers.gradleProperty("stackanvilLibDataChannelVersion")
-if (stackAnvilLibDataChannelVersion.present) {
-    configurations.configureEach {
-        resolutionStrategy.eachDependency {
-            // Later transports require withDataChannelDscp, absent from the pinned native binding.
-            if (requested.group == "org.cloudburstmc.netty" && requested.name == "netty-transport-nethernet") {
-                useVersion("2.0.0.CR6-20261030.131938-23")
-            }
-            if (requested.group == "dev.opencollab" && requested.name.startsWith("libdatachannel-java")) {
-                useVersion(stackAnvilLibDataChannelVersion.get())
-            }
-        }
-    }
-}
-
 repositories {
-    maven {
-        url = "https://stackanvil-maven.pistonmaster.net/"
-        content {
-            includeModule "net.pistonmaster.stackanvil", "nethernet"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-camera"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-movement"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-forms"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-environment"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-blocks"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-inventory"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-maps"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-items"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-bridge"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-creative"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-cooking"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-pack-conversion"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-blob-cache"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-molang"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-biomes"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-palettes"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-containers"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-resource-packs"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-actors"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-animation"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-chunks"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-structures"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-dialogue"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-skins"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-audio"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-assets"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-shapes"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-text"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-commands"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-lighting"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-fonts"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-hud"
-            includeModule "net.pistonmaster.stackanvil", "bedrock-crafting"
-            includeModule "net.pistonmaster.stackanvil", "json-ui"
-        }
-    }
     if (stackAnvilMavenRepo.present) {
         maven {
             name = "StackAnvilLocal"
@@ -94,15 +34,6 @@ repositories {
         }
     }
     maven {
-        name = "OpenCollab Snapshots"
-        url = "https://repo.opencollab.dev/maven-snapshots"
-
-        content {
-            includeGroupByRegex "org\\.cloudburstmc\\..+"
-            includeGroup "dev.opencollab"
-        }
-    }
-    maven {
         name = "Minecraft Libraries"
         url = "https://libraries.minecraft.net"
 
@@ -110,25 +41,20 @@ repositories {
             includeGroup "com.mojang"
         }
     }
-    maven {
-        name = "Jitpack"
-        url = "https://jitpack.io"
-
-        content {
-            includeGroupByRegex "com\\.github\\..+"
-        }
-    }
 }
 
 dependencies {
-    includeInJar "com.viaversion:viaversion-common:5.13.3-SNAPSHOT"
+    includeInJar "com.viaversion:viaversion-common:5.13.3-20261230.101514-21"
     includeInJar "com.viaversion:viabackwards-common:5.13.3-SNAPSHOT"
     includeInJar "com.viaversion:viarewind-common:4.2.2-SNAPSHOT"
     includeInJar "net.raphimc:ViaLegacy:3.1.1-SNAPSHOT"
     includeInJar "com.viaversion:viaaprilfools-common:4.3.1-SNAPSHOT"
-    testImplementation "org.junit.jupiter:junit-jupiter:6.1.3"
-    testRuntimeOnly "org.junit.platform:junit-platform-launcher:6.1.3"
-    includeInJar viaBedrockDependency
+    if (stackAnvilMavenRepo.present) {
+        def version = providers.gradleProperty("stackanvilViaBedrockVersion").get()
+        def plugin = file("${stackAnvilMavenRepo.get()}/net/raphimc/ViaBedrock/$version/ViaBedrock-$version-viaproxy.jar")
+        if (!plugin.isFile()) throw new GradleException("Missing ViaBedrock plugin: $plugin")
+        includeInJar files(plugin)
+    }
 
     includeInJar "com.google.guava:guava:33.8.0-jre"
     includeInJar "com.google.code.gson:gson:2.15.0"
@@ -136,11 +62,13 @@ dependencies {
     includeInJar "com.formdev:flatlaf-extras:3.8"
     includeInJar "org.apache.commons:commons-lang3:3.22.0"
     includeInJar "commons-io:commons-io:2.22.0"
+    includeInJar "com.vdurmont:semver4j:3.1.0"
     includeInJar "org.apache.logging.log4j:log4j-core:2.26.1"
     includeInJar "org.apache.logging.log4j:log4j-slf4j2-impl:2.26.1"
     includeInJar "org.jline:jansi:4.7.1"
+    includeInJar "com.mojang:brigadier:1.3.10"
     includeInJar("com.mojang:authlib:9.0.75") {
-        exclude group: "org.slf4j", module: "slf4j-api"
+        transitive = false
     }
     includeInJar "net.lenni0451.classtransform:mixinstranslator:1.15.2-20261211.190714-2"
     includeInJar "net.lenni0451.classtransform:mixinsdummy:1.15.2-20261211.190714-2"
@@ -153,30 +81,24 @@ dependencies {
     includeInJar "net.lenni0451.commons:swing:1.9.2"
     includeInJar "net.lenni0451.commons:brigadier:1.9.2"
     includeInJar "net.lenni0451.commons:unchecked:1.9.2"
-    includeInJar("net.raphimc.netminecraft:all:3.1.9") {
-        exclude group: "com.google.code.gson", module: "gson"
-    }
-    includeInJar("io.netty:netty-codec-haproxy:4.2.22.Final") {
+    includeInJar("net.raphimc.netminecraft:core:3.1.9") {
         transitive = false
     }
-    includeInJar("io.netty:netty-handler-proxy:4.2.22.Final") {
+    includeInJar("net.raphimc.netminecraft:packets:3.1.9") {
         transitive = false
     }
-    includeInJar("io.netty:netty-codec-socks:4.2.22.Final") {
-        transitive = false
+    includeInJar "net.lenni0451.mcstructs:text:3.3.2"
+    includeInJar "io.netty:netty-handler-proxy:4.2.22.Final"
+    includeInJar "io.netty:netty-codec-haproxy:4.2.22.Final"
+    ["linux-aarch_64", "linux-riscv64", "linux-x86_64"].each {
+        includeInJar "io.netty:netty-transport-native-epoll:4.2.22.Final:$it"
+        includeInJar "io.netty:netty-transport-native-io_uring:4.2.22.Final:$it"
+    }
+    ["osx-aarch_64", "osx-x86_64"].each {
+        includeInJar "io.netty:netty-transport-native-kqueue:4.2.22.Final:$it"
     }
     includeInJar("net.raphimc:MinecraftAuth:5.0.3-20260923.192703-2") {
         exclude group: "com.google.code.gson", module: "gson"
-    }
-    includeInJar("org.cloudburstmc.netty:netty-transport-nethernet:2.0.0.CR6-20261203.181844-28") {
-        exclude group: "io.netty"
-        exclude group: "org.bouncycastle"
-        exclude group: "dev.opencollab", module: "libdatachannel-java"
-    }
-    def libDataChannelVersion = "0.24.6.0-20261201.112142-16"
-    includeInJar "dev.opencollab:libdatachannel-java:$libDataChannelVersion"
-    includeInJar("dev.opencollab:libdatachannel-java-arch-detect:$libDataChannelVersion") {
-        exclude group: "dev.opencollab", module: "libdatachannel-java"
     }
     includeInJar "gs.mclo:api:6.2.1"
     includeInJar "net.lenni0451.optconfig:cli:2.0.1-20261211.193424-2"
@@ -187,11 +109,9 @@ application {
     mainClass = "net.raphimc.viaproxy.ViaProxy"
 }
 
-tasks.test {
-    useJUnitPlatform()
-}
-
 jar {
+    // Keep the host descriptor out of external plugins' resource searches.
+    filesMatching("viaproxy.yml") { path = "META-INF/stackanvil-plugin.yml" }
     manifest {
         attributes(
                 "Launcher-Agent-Class": application.mainClass

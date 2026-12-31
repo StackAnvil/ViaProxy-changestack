@@ -31,6 +31,7 @@ import org.yaml.snakeyaml.Yaml;
 import java.io.File;
 import java.io.InputStream;
 import java.net.URL;
+import java.net.URLClassLoader;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -70,6 +71,15 @@ public class PluginManager {
             }
         }
 
+        // The bundled plugin shares the host class path with replay extensions.
+        try (InputStream descriptor = PluginManager.class.getResourceAsStream("/META-INF/stackanvil-plugin.yml")) {
+            if (descriptor != null) {
+                this.registerPlugin(new URLClassLoader(new URL[0], PluginManager.class.getClassLoader()), descriptor, "bundled plugin");
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Unable to load bundled plugin", e);
+        }
+
         final File[] files = PLUGINS_DIR.listFiles();
         if (files == null) return;
 
@@ -93,25 +103,31 @@ public class PluginManager {
         final URL url = file.toURI().toURL();
         final TransformerManager transformerManager = new TransformerManager(new LazyFileClassProvider(Collections.singletonList(file), this.rootClassProvider));
         final InjectionClassLoader classLoader = new InjectionClassLoader(transformerManager, PluginManager.class.getClassLoader(), url);
-        classLoader.addProtectedPackage("io.netty.");
 
         final InputStream viaproxyYml = classLoader.getResourceAsStream("viaproxy.yml");
         if (viaproxyYml == null) throw new IllegalStateException("Plugin '" + file.getName() + "' does not have a viaproxy.yml");
+        this.registerPlugin(classLoader, viaproxyYml, file.getName());
+    }
+
+    private void registerPlugin(final URLClassLoader classLoader, final InputStream viaproxyYml, final String source) throws Exception {
         final Map<String, Object> yaml = this.yaml.load(viaproxyYml);
-        if (!yaml.containsKey("name")) throw new IllegalStateException("Plugin '" + file.getName() + "' does not have a name attribute in the viaproxy.yml");
-        if (!yaml.containsKey("author")) throw new IllegalStateException("Plugin '" + file.getName() + "' does not have a author attribute in the viaproxy.yml");
-        if (!yaml.containsKey("version")) throw new IllegalStateException("Plugin '" + file.getName() + "' does not have a version attribute in the viaproxy.yml");
-        if (!yaml.containsKey("main")) throw new IllegalStateException("Plugin '" + file.getName() + "' does not have a main attribute in the viaproxy.yml");
+        if (!yaml.containsKey("name")) throw new IllegalStateException("Plugin '" + source + "' does not have a name attribute in the viaproxy.yml");
+        if (!yaml.containsKey("author")) throw new IllegalStateException("Plugin '" + source + "' does not have a author attribute in the viaproxy.yml");
+        if (!yaml.containsKey("version")) throw new IllegalStateException("Plugin '" + source + "' does not have a version attribute in the viaproxy.yml");
+        if (!yaml.containsKey("main")) throw new IllegalStateException("Plugin '" + source + "' does not have a main attribute in the viaproxy.yml");
         final Semver minVersion = new Semver(yaml.getOrDefault("min-version", "0.0.0").toString());
-        if (!ViaProxy.VERSION.startsWith("${") && minVersion.isGreaterThan(ViaProxy.VERSION.replace("-SNAPSHOT", ""))) {
-            throw new IllegalStateException("Plugin '" + file.getName() + "' requires a newer version of ViaProxy (v" + minVersion + ")");
+        if (!ViaProxy.VERSION.startsWith("${") && minVersion.isGreaterThan(ViaProxy.VERSION.replaceFirst("-(?:SNAPSHOT|StackAnvil(?:[.].*)?)$", ""))) {
+            throw new IllegalStateException("Plugin '" + source + "' requires a newer version of ViaProxy (v" + minVersion + ")");
         }
 
+        if (this.getPlugin((String) yaml.get("name")) != null) {
+            throw new IllegalStateException("Plugin '" + yaml.get("name") + "' is already loaded");
+        }
         final String main = (String) yaml.get("main");
 
         final Class<?> mainClass = classLoader.loadClass(main);
         if (!ViaProxyPlugin.class.isAssignableFrom(mainClass)) {
-            throw new IllegalStateException("Class '" + mainClass.getName() + "' from '" + file.getName() + "' does not extend ViaProxyPlugin");
+            throw new IllegalStateException("Class '" + mainClass.getName() + "' from '" + source + "' does not extend ViaProxyPlugin");
         }
         final Object instance = mainClass.getDeclaredConstructor().newInstance();
         final ViaProxyPlugin plugin = (ViaProxyPlugin) instance;
@@ -119,7 +135,7 @@ public class PluginManager {
         plugin.init(classLoader, yaml);
 
         if (plugin.getDepends().size() > 1) {
-            throw new IllegalStateException("Plugin '" + file.getName() + "' has more than one dependency. This is not supported yet.");
+            throw new IllegalStateException("Plugin '" + source + "' has more than one dependency. This is not supported yet.");
         }
 
         Logger.LOGGER.info("Loaded plugin '{}' by {} (v{})", plugin.getName(), plugin.getAuthor(), plugin.getVersion());

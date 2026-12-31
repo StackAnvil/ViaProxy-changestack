@@ -19,7 +19,6 @@ package net.raphimc.viaproxy.proxy.client2proxy;
 
 import com.google.common.collect.Lists;
 import com.google.common.net.HostAndPort;
-import com.google.gson.Gson;
 import com.viaversion.viabackwards.protocol.v1_20_5to1_20_3.storage.CookieStorage;
 import com.viaversion.viaversion.api.Via;
 import com.viaversion.viaversion.api.connection.UserConnection;
@@ -29,17 +28,10 @@ import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import net.lenni0451.mcping.ServerAddress;
-import net.lenni0451.mcping.responses.MCPingResponse;
 import net.raphimc.netminecraft.constants.ConnectionState;
 import net.raphimc.netminecraft.constants.IntendedState;
 import net.raphimc.netminecraft.packet.Packet;
 import net.raphimc.netminecraft.packet.impl.handshaking.C2SHandshakingClientIntentionPacket;
-import net.raphimc.netminecraft.packet.impl.login.C2SLoginHelloPacket;
-import net.raphimc.viabedrock.protocol.storage.AuthData;
-import net.raphimc.viaproxy.saves.impl.accounts.BedrockAccount;
-import net.raphimc.netminecraft.packet.impl.status.S2CStatusPongResponsePacket;
-import net.raphimc.netminecraft.packet.impl.status.S2CStatusResponsePacket;
-import net.raphimc.viabedrock.api.BedrockProtocolVersion;
 import net.raphimc.vialegacy.api.LegacyProtocolVersion;
 import net.raphimc.viaproxy.ViaProxy;
 import net.raphimc.viaproxy.plugins.events.ConnectEvent;
@@ -51,14 +43,12 @@ import net.raphimc.viaproxy.protocoltranslator.viaproxy.ViaProxyConfig;
 import net.raphimc.viaproxy.proxy.packethandler.*;
 import net.raphimc.viaproxy.proxy.proxy2server.Proxy2ServerChannelInitializer;
 import net.raphimc.viaproxy.proxy.proxy2server.Proxy2ServerHandler;
-import net.raphimc.viaproxy.proxy.session.BedrockProxyConnection;
 import net.raphimc.viaproxy.proxy.session.DummyProxyConnection;
 import net.raphimc.viaproxy.proxy.session.ProxyConnection;
 import net.raphimc.viaproxy.proxy.session.UserOptions;
 import net.raphimc.viaproxy.proxy.util.*;
 import net.raphimc.viaproxy.util.*;
 import net.raphimc.viaproxy.util.logging.Logger;
-import net.raphimc.viaproxy.util.address.NetherNetLanAddress;
 
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
@@ -66,16 +56,11 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.function.Supplier;
-import java.util.function.Consumer;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 
 public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
 
     private ProxyConnection proxyConnection;
     private String handshakeQuery = "";
-    private Consumer<C2SLoginHelloPacket> pendingIdentityLogin;
-    private ScheduledFuture<?> identityLoginTimeout;
 
     @Override
     public void channelActive(ChannelHandlerContext ctx) throws Exception {
@@ -88,7 +73,6 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
     @Override
     public void channelInactive(ChannelHandlerContext ctx) throws Exception {
         super.channelInactive(ctx);
-        this.clearPendingIdentityLogin();
         if (this.proxyConnection instanceof DummyProxyConnection) return;
 
         try {
@@ -100,18 +84,6 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
     @Override
     protected void channelRead0(ChannelHandlerContext ctx, Packet packet) throws Exception {
         if (this.proxyConnection.isClosed()) return;
-
-        if (this.pendingIdentityLogin != null) {
-            if (!(packet instanceof C2SLoginHelloPacket hello)) {
-                this.clearPendingIdentityLogin();
-                throw new IllegalStateException("Expected LoginHello before offline NetherNet connection");
-            }
-            final Consumer<C2SLoginHelloPacket> connect = this.pendingIdentityLogin;
-            this.clearPendingIdentityLogin();
-            ChannelUtil.disableAutoRead(ctx.channel());
-            connect.accept(hello);
-            return;
-        }
 
         if (this.proxyConnection.getC2pConnectionState() == ConnectionState.HANDSHAKING) {
             if (packet instanceof C2SHandshakingClientIntentionPacket) this.handleHandshake((C2SHandshakingClientIntentionPacket) packet);
@@ -229,21 +201,9 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
 
         ChannelUtil.disableAutoRead(this.proxyConnection.getC2P());
 
-        final boolean isJavaBetaPing = packet.intendedState.getConnectionState() == ConnectionState.STATUS && serverVersion.olderThanOrEqualTo(LegacyProtocolVersion.b1_7tob1_7_3) && !ViaProxy.getConfig().getBackend().shouldAllowBetaPinging();
-        final boolean isBedrockPing = packet.intendedState.getConnectionState() == ConnectionState.STATUS && serverVersion.equals(BedrockProtocolVersion.BEDROCK_LATEST);
-        if (isJavaBetaPing || isBedrockPing) {
+        if (!ViaProxy.getConfig().getBackend().shouldAllowBetaPinging() && serverVersion.olderThanOrEqualTo(LegacyProtocolVersion.b1_7tob1_7_3) && packet.intendedState.getConnectionState() == ConnectionState.STATUS) {
             if (!ViaProxy.getConfig().getFrontend().getMotd().getDescription().isBlank()) {
                 this.proxyConnection.kickClient(ViaProxy.getConfig().getFrontend().getMotd().getDescription());
-            } else if (isBedrockPing) {
-                StatusPingUtil.pingBedrockNetherNetHttp(serverAddress).thenAccept(response -> {
-                    final MCPingResponse javaResponse = StatusPingUtil.convertToJavaPingResponse(response);
-                    javaResponse.version.protocol = clientVersion.getOriginalVersion();
-                    this.proxyConnection.getC2P().writeAndFlush(new S2CStatusResponsePacket(new Gson().toJson(javaResponse))).addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
-                    this.proxyConnection.getC2P().writeAndFlush(new S2CStatusPongResponsePacket(0)).addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
-                }).exceptionally(t -> {
-                    this.proxyConnection.kickClient("§cPing failed: " + t.getClass().getSimpleName() + "\n§c" + t.getMessage());
-                    return null;
-                });
             } else {
                 this.proxyConnection.kickClient("§7ViaProxy is running!\n§7Connect to join the configured server");
             }
@@ -266,104 +226,14 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
     }
 
     private void connect(final SocketAddress serverAddress, final ProtocolVersion serverVersion, final ProtocolVersion clientVersion, final IntendedState intendedState, final HostAndPort clientHandshakeAddress, final UserOptions userOptions, final String[] handshakeParts) {
-        final BackendConnection backend = new BackendConnection(serverAddress, serverVersion, clientVersion,
-                intendedState, clientHandshakeAddress, userOptions, List.of(handshakeParts));
-        if (requiresHttpIdentityLogin(serverAddress, serverVersion, intendedState, userOptions.account() instanceof BedrockAccount)) {
-            // The Java handshake has no player name. Keep exactly one Hello until its identity can sign the offer.
-            this.pendingIdentityLogin = hello -> this.connectBackend(backend, hello);
-            this.identityLoginTimeout = this.proxyConnection.getC2P().eventLoop().schedule(() -> {
-                this.clearPendingIdentityLogin();
-                this.proxyConnection.kickClient("§cTimed out waiting for login before the offline Bedrock connection.");
-            }, ViaProxy.getConfig().getBackend().getConnectTimeout(), TimeUnit.MILLISECONDS);
-            ChannelUtil.restoreAutoRead(this.proxyConnection.getC2P());
-            return;
-        }
-        this.connectBackend(backend, null);
-    }
-
-    static boolean requiresHttpIdentityLogin(final SocketAddress serverAddress, final ProtocolVersion serverVersion, final IntendedState intendedState, final boolean hasBedrockAccount) {
-        return intendedState.getConnectionState() == ConnectionState.LOGIN && serverVersion.equals(BedrockProtocolVersion.BEDROCK_LATEST)
-                && serverAddress instanceof InetSocketAddress && !(serverAddress instanceof NetherNetLanAddress) && !hasBedrockAccount;
-    }
-
-    private void clearPendingIdentityLogin() {
-        this.pendingIdentityLogin = null;
-        if (this.identityLoginTimeout != null) {
-            this.identityLoginTimeout.cancel(false);
-            this.identityLoginTimeout = null;
-        }
-    }
-
-    private record BackendConnection(SocketAddress serverAddress, ProtocolVersion serverVersion,
-                                     ProtocolVersion clientVersion, IntendedState intendedState,
-                                     HostAndPort clientHandshakeAddress, UserOptions userOptions,
-                                     List<String> handshakeParts) {
-    }
-
-    private void connectBackend(final BackendConnection backend, final C2SLoginHelloPacket savedHello) {
-        final ProtocolVersion serverVersion = backend.serverVersion();
-        final ProtocolVersion clientVersion = backend.clientVersion();
-        final AuthData selfSignedIdentity = savedHello == null ? null : AuthData.createSelfSigned(savedHello.name);
         final Supplier<ChannelHandler> handlerSupplier = () -> ViaProxy.EVENT_MANAGER.call(new Proxy2ServerHandlerCreationEvent(new Proxy2ServerHandler(), false)).getHandler();
-        final ProxyConnection proxyConnection;
-        if (serverVersion.equals(BedrockProtocolVersion.BEDROCK_LATEST)) {
-            final BedrockProxyConnection bedrock = new BedrockProxyConnection(new Proxy2ServerChannelInitializer(handlerSupplier), this.proxyConnection.getC2P());
-            bedrock.setSelfSignedIdentity(selfSignedIdentity);
-            proxyConnection = bedrock;
-        } else {
-            proxyConnection = new ProxyConnection(new Proxy2ServerChannelInitializer(handlerSupplier), this.proxyConnection.getC2P());
-        }
+        final ProxyConnection proxyConnection = new ProxyConnection(new Proxy2ServerChannelInitializer(handlerSupplier), this.proxyConnection.getC2P());
         this.proxyConnection = ViaProxy.EVENT_MANAGER.call(new ProxySessionCreationEvent<>(proxyConnection, false)).getProxySession();
         this.proxyConnection.getC2P().attr(ProxyConnection.PROXY_CONNECTION_ATTRIBUTE_KEY).set(this.proxyConnection);
         this.proxyConnection.setClientVersion(clientVersion);
-        this.proxyConnection.setClientHandshakeAddress(backend.clientHandshakeAddress());
-        this.proxyConnection.setUserOptions(backend.userOptions());
-        this.proxyConnection.setC2pConnectionState(backend.intendedState().getConnectionState());
-        this.installPacketHandlers(clientVersion, serverVersion);
-
-        if (ViaProxy.getConfig().getFrontend().shouldLogClientStatusRequests() || backend.intendedState() != IntendedState.STATUS) {
-            Logger.u_info("connect", this.proxyConnection, "[" + clientVersion.getName() + " <-> " + serverVersion.getName() + "] Connecting to " + AddressUtil.toString(backend.serverAddress()));
-        }
-        ViaProxy.EVENT_MANAGER.call(new ConnectEvent(this.proxyConnection));
-
-        final String[] handshakeParts = backend.handshakeParts().toArray(String[]::new);
-        final int handshakePort;
-        if (ViaProxy.getConfig().getProxy().shouldRewriteHandshakePacket()) {
-            if (backend.serverAddress() instanceof InetSocketAddress inetSocketAddress) {
-                handshakeParts[0] = inetSocketAddress.getHostString();
-                handshakePort = inetSocketAddress.getPort();
-            } else {
-                handshakeParts[0] = AddressUtil.toString(backend.serverAddress());
-                handshakePort = ServerAddress.DEFAULT_JAVA_PORT;
-            }
-        } else {
-            handshakePort = backend.clientHandshakeAddress().getPort();
-        }
-
-        this.proxyConnection.connectToServer(backend.serverAddress(), serverVersion).addListeners((ThrowingChannelFutureListener) f -> {
-            if (f.isSuccess()) {
-                f.channel().eventLoop().submit(() -> { // Reschedule so the packets get sent after the channel is fully initialized and active
-                    if (ViaProxy.getConfig().getBackend().useHaProxy()) {
-                        this.proxyConnection.getChannel().writeAndFlush(HAProxyUtil.createMessage(this.proxyConnection.getC2P(), this.proxyConnection.getChannel(), clientVersion)).addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
-                    }
-
-                    final C2SHandshakingClientIntentionPacket newHandshakePacket = this.backendHandshake(backend, handshakeParts, handshakePort);
-                    this.proxyConnection.getChannel().writeAndFlush(newHandshakePacket).addListeners(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE, (ChannelFutureListener) f2 -> {
-                        if (f2.isSuccess()) {
-                            this.completeHandshake(backend.intendedState(), savedHello);
-                        }
-                    });
-                });
-            }
-        }, (ThrowingChannelFutureListener) f -> {
-            if (!f.isSuccess()) {
-                Logger.LOGGER.error("Error while connecting to the backend server", f.cause());
-                this.proxyConnection.kickClient("§cConnect failed: " + f.cause().getClass().getSimpleName() + "\n§c" + f.cause().getMessage());
-            }
-        });
-    }
-
-    private void installPacketHandlers(final ProtocolVersion clientVersion, final ProtocolVersion serverVersion) {
+        this.proxyConnection.setClientHandshakeAddress(clientHandshakeAddress);
+        this.proxyConnection.setUserOptions(userOptions);
+        this.proxyConnection.setC2pConnectionState(intendedState.getConnectionState());
         if (ViaProxy.getConfig().getFrontend().getMotd().hasAnyNonBlankOption()) {
             this.proxyConnection.getPacketHandlers().add(new StatusPacketHandler(this.proxyConnection));
         }
@@ -398,41 +268,62 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
             this.proxyConnection.getPacketHandlers().add(new ViaVersionConnectionDetailsPacketHandler(this.proxyConnection));
         }
         this.proxyConnection.getPacketHandlers().add(new UnexpectedPacketHandler(this.proxyConnection));
-    }
 
-    private C2SHandshakingClientIntentionPacket backendHandshake(final BackendConnection backend, final String[] handshakeParts, final int handshakePort) {
-        final C2SHandshakingClientIntentionPacket newHandshakePacket = new C2SHandshakingClientIntentionPacket(backend.clientVersion().getOriginalVersion(), String.join("\0", handshakeParts), handshakePort, backend.intendedState());
-        if (backend.serverVersion().newerThanOrEqualTo(ProtocolVersion.v26_4) && !this.handshakeQuery.isEmpty()) {
-            final int forwardedStart = newHandshakePacket.address.indexOf('\0');
-            if (forwardedStart == -1) {
-                newHandshakePacket.address += this.handshakeQuery;
-            } else {
-                newHandshakePacket.address = newHandshakePacket.address.substring(0, forwardedStart) + this.handshakeQuery + newHandshakePacket.address.substring(forwardedStart);
-            }
+        if (ViaProxy.getConfig().getFrontend().shouldLogClientStatusRequests() || intendedState != IntendedState.STATUS) {
+            Logger.u_info("connect", this.proxyConnection, "[" + clientVersion.getName() + " <-> " + serverVersion.getName() + "] Connecting to " + AddressUtil.toString(serverAddress));
         }
-        return newHandshakePacket;
-    }
-
-    private void completeHandshake(final IntendedState intendedState, final C2SLoginHelloPacket savedHello) {
-        final UserConnection userConnection = this.proxyConnection.getUserConnection();
-        if (userConnection.has(CookieStorage.class) && TransferDataHolder.hasCookieStorage(this.proxyConnection.getC2P())) {
-            userConnection.get(CookieStorage.class).cookies().putAll(TransferDataHolder.removeCookieStorage(this.proxyConnection.getC2P()).cookies());
-        }
-        this.proxyConnection.setP2sConnectionState(intendedState.getConnectionState());
-        if (savedHello == null) {
+        if (ViaProxy.EVENT_MANAGER.call(new ConnectEvent(this.proxyConnection)).isCancelled()) {
             ChannelUtil.restoreAutoRead(this.proxyConnection.getC2P());
-        } else {
-            this.proxyConnection.getC2P().eventLoop().execute(() -> {
-                final ChannelHandlerContext context = this.proxyConnection.getC2P().pipeline().context(this);
-                if (context == null || !context.channel().isActive()) return;
-                try {
-                    this.channelRead0(context, savedHello);
-                    ChannelUtil.restoreAutoRead(context.channel());
-                } catch (Exception exception) {
-                    this.exceptionCaught(context, exception);
-                }
-            });
+            return;
         }
+
+        final int handshakePort;
+        if (ViaProxy.getConfig().getProxy().shouldRewriteHandshakePacket()) {
+            if (serverAddress instanceof InetSocketAddress inetSocketAddress) {
+                handshakeParts[0] = inetSocketAddress.getHostString();
+                handshakePort = inetSocketAddress.getPort();
+            } else {
+                handshakeParts[0] = AddressUtil.toString(serverAddress);
+                handshakePort = ServerAddress.DEFAULT_JAVA_PORT;
+            }
+        } else {
+            handshakePort = clientHandshakeAddress.getPort();
+        }
+
+        this.proxyConnection.connectToServer(serverAddress, serverVersion).addListeners((ThrowingChannelFutureListener) f -> {
+            if (f.isSuccess()) {
+                f.channel().eventLoop().submit(() -> { // Reschedule so the packets get sent after the channel is fully initialized and active
+                    if (ViaProxy.getConfig().getBackend().useHaProxy()) {
+                        this.proxyConnection.getChannel().writeAndFlush(HAProxyUtil.createMessage(this.proxyConnection.getC2P(), this.proxyConnection.getChannel(), clientVersion)).addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
+                    }
+
+                    final C2SHandshakingClientIntentionPacket newHandshakePacket = new C2SHandshakingClientIntentionPacket(clientVersion.getOriginalVersion(), String.join("\0", handshakeParts), handshakePort, intendedState);
+                    if (serverVersion.newerThanOrEqualTo(ProtocolVersion.v26_4) && !this.handshakeQuery.isEmpty()) {
+                        final int forwardedStart = newHandshakePacket.address.indexOf('\0');
+                        if (forwardedStart == -1) {
+                            newHandshakePacket.address += this.handshakeQuery;
+                        } else {
+                            newHandshakePacket.address = newHandshakePacket.address.substring(0, forwardedStart) + this.handshakeQuery + newHandshakePacket.address.substring(forwardedStart);
+                        }
+                    }
+                    this.proxyConnection.getChannel().writeAndFlush(newHandshakePacket).addListeners(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE, (ChannelFutureListener) f2 -> {
+                        if (f2.isSuccess()) {
+                            final UserConnection userConnection = this.proxyConnection.getUserConnection();
+                            if (userConnection.has(CookieStorage.class) && TransferDataHolder.hasCookieStorage(this.proxyConnection.getC2P())) {
+                                userConnection.get(CookieStorage.class).cookies().putAll(TransferDataHolder.removeCookieStorage(this.proxyConnection.getC2P()).cookies());
+                            }
+                            this.proxyConnection.setP2sConnectionState(intendedState.getConnectionState());
+                            ChannelUtil.restoreAutoRead(this.proxyConnection.getC2P());
+                        }
+                    });
+                });
+            }
+        }, (ThrowingChannelFutureListener) f -> {
+            if (!f.isSuccess()) {
+                Logger.LOGGER.error("Error while connecting to the backend server", f.cause());
+                this.proxyConnection.kickClient("§cConnect failed: " + f.cause().getClass().getSimpleName() + "\n§c" + f.cause().getMessage());
+            }
+        });
     }
 
 }
