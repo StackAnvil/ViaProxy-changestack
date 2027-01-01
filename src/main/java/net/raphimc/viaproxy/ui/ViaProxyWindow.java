@@ -1,6 +1,8 @@
 /*
  * This file is part of ViaProxy - https://github.com/RaphiMC/ViaProxy
- * Copyright (C) 2021-2026 RK_01/RaphiMC and contributors
+ * Copyright (C) 2021-2027 RK_01/RaphiMC and contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -13,7 +15,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 package net.raphimc.viaproxy.ui;
 
@@ -53,14 +55,11 @@ public class ViaProxyWindow extends JFrame {
     public final RealmsTab realmsTab = new RealmsTab(this);
     public final UISettingsTab uiSettingsTab = new UISettingsTab(this);
 
-    private ImageIcon icon;
-
     public ViaProxyWindow() {
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> showException(e));
         this.eventManager.register(this);
 
         this.setLookAndFeel();
-        this.loadIcons();
         this.initWindow();
         this.initTabs();
 
@@ -83,13 +82,9 @@ public class ViaProxyWindow extends JFrame {
         }
     }
 
-    private void loadIcons() {
-        this.icon = new ImageIcon(this.getClass().getClassLoader().getResource("assets/viaproxy/icons/icon.png"));
-    }
-
     private void initWindow() {
         this.setTitle("ViaProxy v" + ViaProxy.VERSION);
-        this.setIconImage(this.icon.getImage());
+        this.setIconImage(new ImageIcon(ViaProxyWindow.class.getResource("/assets/viaproxy/icons/icon.png")).getImage());
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.addWindowListener(new WindowAdapter() {
             @Override

@@ -1,6 +1,8 @@
 /*
  * This file is part of ViaProxy - https://github.com/RaphiMC/ViaProxy
- * Copyright (C) 2021-2026 RK_01/RaphiMC and contributors
+ * Copyright (C) 2021-2027 RK_01/RaphiMC and contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -13,7 +15,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 package net.raphimc.viaproxy.proxy.packethandler;
 
@@ -48,35 +50,31 @@ public class ResourcePackSpooferPacketHandler extends PacketHandler {
         if (packet instanceof S2CResourcePackPushPacket resourcePackPushPacket) {
             this.resourcePacks.add(resourcePackPushPacket.packId);
             this.sendResponse(resourcePackPushPacket.packId, null, ACCEPTED);
-            for (UUID resourcePack : this.resourcePacks) {
-                this.sendResponse(resourcePack, null, SUCCESSFULLY_LOADED);
-            }
-            return false;
         } else if (packet instanceof S2CResourcePackPopPacket resourcePackPopPacket) {
             if (resourcePackPopPacket.packId != null) {
                 this.resourcePacks.remove(resourcePackPopPacket.packId);
             } else {
                 this.resourcePacks.clear();
             }
-            for (UUID resourcePack : this.resourcePacks) {
-                this.sendResponse(resourcePack, null, SUCCESSFULLY_LOADED);
-            }
-            return false;
         } else if (packet instanceof S2CResourcePackPacket resourcePackPacket) {
             this.sendResponse(null, resourcePackPacket.hash, ACCEPTED);
             this.sendResponse(null, resourcePackPacket.hash, SUCCESSFULLY_LOADED);
             return false;
+        } else {
+            return true;
         }
 
-        return true;
+        for (UUID resourcePack : this.resourcePacks) {
+            this.sendResponse(resourcePack, null, SUCCESSFULLY_LOADED);
+        }
+        return false;
     }
 
     private void sendResponse(final UUID packId, final String hash, final int status) {
-        if (this.proxyConnection.getP2sConnectionState() == ConnectionState.PLAY) {
-            this.proxyConnection.getChannel().writeAndFlush(new C2SPlayResourcePackPacket(status, packId, hash)).addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
-        } else {
-            this.proxyConnection.getChannel().writeAndFlush(new C2SConfigResourcePackPacket(status, packId, hash)).addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
-        }
+        final Packet response = this.proxyConnection.getP2sConnectionState() == ConnectionState.PLAY
+                ? new C2SPlayResourcePackPacket(status, packId, hash)
+                : new C2SConfigResourcePackPacket(status, packId, hash);
+        this.proxyConnection.getChannel().writeAndFlush(response).addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
     }
 
 }

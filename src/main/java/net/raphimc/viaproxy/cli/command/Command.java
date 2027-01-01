@@ -1,6 +1,8 @@
 /*
  * This file is part of ViaProxy - https://github.com/RaphiMC/ViaProxy
- * Copyright (C) 2021-2026 RK_01/RaphiMC and contributors
+ * Copyright (C) 2021-2027 RK_01/RaphiMC and contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -13,10 +15,11 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 package net.raphimc.viaproxy.cli.command;
 
+import com.google.common.collect.ObjectArrays;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.lenni0451.commons.brigadier.CommandBuilder;
 import net.raphimc.viaproxy.cli.command.executor.CommandExecutor;
@@ -28,9 +31,7 @@ public abstract class Command implements CommandBuilder<CommandExecutor> {
     private final String help;
 
     public Command(final String name, final String description, final String help, final String... aliases) {
-        this.names = new String[aliases.length + 1];
-        this.names[0] = name;
-        System.arraycopy(aliases, 0, this.names, 1, aliases.length);
+        this.names = ObjectArrays.concat(name, aliases);
         this.description = description;
         this.help = help;
     }

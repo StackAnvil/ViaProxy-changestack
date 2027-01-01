@@ -1,6 +1,8 @@
 /*
  * This file is part of ViaProxy - https://github.com/RaphiMC/ViaProxy
- * Copyright (C) 2021-2026 RK_01/RaphiMC and contributors
+ * Copyright (C) 2021-2027 RK_01/RaphiMC and contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -13,7 +15,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 package net.raphimc.viaproxy.ui.impl;
 
@@ -47,7 +49,7 @@ public class UISettingsTab extends UITab {
             JLabel languageLabel = new JLabel(I18n.get("tab.ui_settings.language.label"));
             GBC.create(body).grid(0, gridy++).insets(BORDER_PADDING, BORDER_PADDING, 0, BORDER_PADDING).anchor(GBC.NORTHWEST).add(languageLabel);
 
-            JComboBox<String> language = new JComboBox<>(I18n.getAvailableLocales().toArray(new String[0]));
+            JComboBox<String> language = new JComboBox<>(I18n.getAvailableLocales().toArray(String[]::new));
             language.setRenderer(new DefaultListCellRenderer() {
                 @Override
                 public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {

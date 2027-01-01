@@ -1,6 +1,8 @@
 /*
  * This file is part of ViaProxy - https://github.com/RaphiMC/ViaProxy
- * Copyright (C) 2021-2026 RK_01/RaphiMC and contributors
+ * Copyright (C) 2021-2027 RK_01/RaphiMC and contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -13,7 +15,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 package net.raphimc.viaproxy.saves;
 
@@ -49,9 +51,10 @@ public class SaveManager {
                 this.save();
             }
 
-            final FileReader reader = new FileReader(SAVE_FILE);
-            final JsonObject saveObject = GSON.fromJson(reader, JsonObject.class);
-            reader.close();
+            final JsonObject saveObject;
+            try (FileReader reader = new FileReader(SAVE_FILE)) {
+                saveObject = GSON.fromJson(reader, JsonObject.class);
+            }
 
             SaveMigrator.migrate(saveObject);
 
@@ -70,9 +73,7 @@ public class SaveManager {
                         }
                     });
 
-            for (Map.Entry<String, JsonElement> entry : saveObject.entrySet()) {
-                this.unknownSaves.put(entry.getKey(), entry.getValue());
-            }
+            this.unknownSaves.putAll(saveObject.asMap());
 
             this.save();
         } catch (Throwable e) {
@@ -100,9 +101,9 @@ public class SaveManager {
                         }
                     });
 
-            final FileWriter writer = new FileWriter(SAVE_FILE);
-            GSON.toJson(saveObject, writer);
-            writer.close();
+            try (FileWriter writer = new FileWriter(SAVE_FILE)) {
+                GSON.toJson(saveObject, writer);
+            }
         } catch (Throwable e) {
             Logger.LOGGER.error("Failed to save saves to file", e);
         }

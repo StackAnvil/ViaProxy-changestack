@@ -1,6 +1,8 @@
 /*
  * This file is part of ViaProxy - https://github.com/RaphiMC/ViaProxy
- * Copyright (C) 2021-2026 RK_01/RaphiMC and contributors
+ * Copyright (C) 2021-2027 RK_01/RaphiMC and contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -13,7 +15,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 package net.raphimc.viaproxy.util;
 
@@ -23,6 +25,7 @@ import io.netty.handler.proxy.Socks4ProxyHandler;
 import io.netty.handler.proxy.Socks5ProxyHandler;
 import net.lenni0451.commons.httpclient.proxy.ProxyType;
 import net.lenni0451.commons.httpclient.utils.URLWrapper;
+import org.apache.commons.lang3.ArrayUtils;
 
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
@@ -45,7 +48,11 @@ public class Proxy {
     }
 
     public Proxy(final String protocol, final SocketAddress address, final String userInfo) {
-        this(protocol, address, userInfo != null ? userInfo.split(":", 2)[0] : null, userInfo != null ? (userInfo.split(":", 2).length > 1 ? userInfo.split(":", 2)[1] : null) : null);
+        this(protocol, address, userInfo == null ? ArrayUtils.EMPTY_STRING_ARRAY : userInfo.split(":", 2));
+    }
+
+    private Proxy(final String protocol, final SocketAddress address, final String[] credentials) {
+        this(protocol, address, ArrayUtils.get(credentials, 0), ArrayUtils.get(credentials, 1));
     }
 
     public Proxy(final String protocol, final SocketAddress address, final String username, final String password) {

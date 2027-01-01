@@ -1,6 +1,8 @@
 /*
  * This file is part of ViaProxy - https://github.com/RaphiMC/ViaProxy
- * Copyright (C) 2021-2026 RK_01/RaphiMC and contributors
+ * Copyright (C) 2021-2027 RK_01/RaphiMC and contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -13,7 +15,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 package net.raphimc.viaproxy.proxy.client2proxy;
 
@@ -47,7 +49,10 @@ import net.raphimc.viaproxy.proxy.session.DummyProxyConnection;
 import net.raphimc.viaproxy.proxy.session.ProxyConnection;
 import net.raphimc.viaproxy.proxy.session.UserOptions;
 import net.raphimc.viaproxy.proxy.util.*;
-import net.raphimc.viaproxy.util.*;
+import net.raphimc.viaproxy.util.AddressUtil;
+import net.raphimc.viaproxy.util.ProtocolVersionUtil;
+import net.raphimc.viaproxy.util.StatusPingUtil;
+import net.raphimc.viaproxy.util.WildcardDomainParser;
 import net.raphimc.viaproxy.util.logging.Logger;
 
 import java.net.InetSocketAddress;
@@ -170,12 +175,12 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
                 this.proxyConnection.kickClient("§cWrong domain syntax! §6Please use:\n§7address_port_version.viaproxy.hostname");
             }
         } else if (ViaProxy.getConfig().getFrontend().getWildcardDomainHandling() == ViaProxyConfig.WildcardDomainHandling.INTERNAL) {
-            final ArrayHelper arrayHelper = ArrayHelper.instanceOf(handshakeParts[0].split("\7"));
-            handshakeParts[0] = arrayHelper.get(0); // Restore the original address
-            final String versionString = arrayHelper.get(2);
-            serverVersion = ProtocolVersionUtil.fromNameLenient(versionString);
+            final String[] parts = handshakeParts[0].split("\7");
+            if (parts.length < 3) throw CloseAndReturn.INSTANCE;
+            handshakeParts[0] = parts[0]; // Restore the original address
+            serverVersion = ProtocolVersionUtil.fromNameLenient(parts[2]);
             if (serverVersion == null) throw CloseAndReturn.INSTANCE;
-            serverAddress = AddressUtil.parse(arrayHelper.get(1), serverVersion);
+            serverAddress = AddressUtil.parse(parts[1], serverVersion);
         }
 
         if (packet.intendedState.getConnectionState() == ConnectionState.LOGIN && TransferDataHolder.hasTempRedirect(this.proxyConnection.getC2P())) {

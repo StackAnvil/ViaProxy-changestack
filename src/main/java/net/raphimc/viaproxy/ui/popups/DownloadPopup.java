@@ -1,6 +1,8 @@
 /*
  * This file is part of ViaProxy - https://github.com/RaphiMC/ViaProxy
- * Copyright (C) 2021-2026 RK_01/RaphiMC and contributors
+ * Copyright (C) 2021-2027 RK_01/RaphiMC and contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -13,7 +15,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 package net.raphimc.viaproxy.ui.popups;
 
@@ -103,22 +105,22 @@ public class DownloadPopup extends JDialog {
                 int contentLength = con.getContentLength();
                 int current = 0;
                 File tempFile = File.createTempFile("ViaProxy-download", "");
-                InputStream is = con.getInputStream();
-                FileOutputStream fos = new FileOutputStream(tempFile);
-                byte[] buffer = new byte[1024 * 1024];
-                int len;
-                while ((len = is.read(buffer)) != -1) {
-                    if (this.downloadThread.isInterrupted()) throw new InterruptedException();
-                    fos.write(buffer, 0, len);
+                try (InputStream is = con.getInputStream();
+                     FileOutputStream fos = new FileOutputStream(tempFile)) {
+                    byte[] buffer = new byte[1024 * 1024];
+                    int len;
+                    while ((len = is.read(buffer)) != -1) {
+                        if (this.downloadThread.isInterrupted()) throw new InterruptedException();
+                        fos.write(buffer, 0, len);
 
-                    if (contentLength != -1) {
-                        current += len;
-                        this.progressBar.setValue((int) (100F / contentLength * current));
+                        if (contentLength != -1) {
+                            current += len;
+                            this.progressBar.setValue((int) (100F / contentLength * current));
+                        }
                     }
+                } finally {
+                    con.disconnect();
                 }
-                fos.close();
-                is.close();
-                con.disconnect();
 
                 Files.move(tempFile.toPath(), this.file.toPath(), StandardCopyOption.REPLACE_EXISTING);
 
